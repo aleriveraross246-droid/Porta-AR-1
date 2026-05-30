@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador: Portal a la Dimensión Morada</title>
+  
+  <!-- Librerías -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  
+  <style>
+    /* Reseteamos los márgenes para que el Canvas ocupe TODA la pantalla */
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden; /* Evita las barras de desplazamiento */
+      background-color: #000;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    
+    canvas {
+      display: block;
+      transform: scaleX(-1); /* Efecto espejo en toda la pantalla */
+    }
+
+    /* El texto flotará por encima del lienzo */
+    #status-container {
+      position: absolute;
+      top: 20px;
+      width: 100%;
+      text-align: center;
+      pointer-events: none; /* Para que no interfiera con el canvas */
+      z-index: 10;
+    }
+
+    #status {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.7);
+      color: #00ffcc;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 1.2rem;
+      text-shadow: 0 0 10px #00ffcc;
+      border: 1px solid #00ffcc;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="status-container">
+    <div id="status">Iniciando conexión interdimensional...</div>
+  </div>
+
+  <script>
+    let faceMesh;
+    let video;
+    let faces = [];
+
+    function preload() {
+      // Cargamos la IA antes de arrancar
+      faceMesh = ml5.faceMesh({ maxFaces: 1 });
+    }
+
+    function setup() {
+      // 1. EL LIENZO AHORA OCUPA TODA LA PANTALLA
+      createCanvas(windowWidth, windowHeight);
+      
+      video = createCapture(VIDEO);
+      
+      // 2. Truco para que inicie en automático
+      video.elt.muted = true;
+      video.elt.setAttribute('playsinline', '');
+      video.elt.setAttribute('autoplay', '');
+      video.elt.play(); 
+      
+      video.hide();
+      
+      faceMesh.detectStart(video, gotFaces);
+    }
+
+    function gotFaces(results) {
+      faces = results;
+      if (faces.length > 0) {
+        document.getElementById('status').innerText = "¡Portal estabilizado! Ente alienígena detectado.";
+      }
+    }
+
+    // Si el usuario cambia el tamaño de la ventana, ajustamos el lienzo
+    function windowResized() {
+      resizeCanvas(windowWidth, windowHeight);
+    }
+
+    function draw() {
+      background(0);
+
+      // ==========================================
+      // 1. FONDO EXTERIOR: DISTORSIÓN EN TODA LA PANTALLA
+      // ==========================================
+      noTint(); 
+      let altoFranja = 10; // Cortamos la pantalla en tiras de 10 píxeles
+      
+      for (let y = 0; y < height; y += altoFranja) {
+        // Ola matemática compleja (Seno + Coseno) para un efecto más caótico
+        let olaX = sin(frameCount * 0.02 + y * 0.01) * 50 + cos(frameCount * 0.015 + y * 0.02) * 30; 
+        
+        // Mapeamos las coordenadas para estirar el video a toda la pantalla
+        let videoY = map(y, 0, height, 0, video.height);
+        let videoAltoFranja = map(altoFranja, 0, height, 0, video.height);
+        
+        // Dibujamos la tira distorsionada
+        image(video, olaX, y, width, altoFranja, 0, videoY, video.width, videoAltoFranja);
+      }
+
+      // Oscurecemos ligeramente nuestra dimensión para que el portal brille más
+      fill(0, 0, 0, 120);
+      rect(0, 0, width, height);
+
+      // ==========================================
+      // 2. EL PORTAL INTERIOR (Recorte Circular)
+      // ==========================================
+      push(); 
+      
+      let centroX = width / 2;
+      let centroY = height / 2;
+      // El tamaño del portal se adapta al tamaño de la pantalla
+      let radioPortal = min(width, height) * 0.4; 
+      
+      // Máscara de recorte
+      drawingContext.beginPath();
+      drawingContext.arc(centroX, centroY, radioPortal, 0, PI * 2);
+      drawingContext.clip();
+
+      // Tinte morado intenso de la otra dimensión
+      tint(140, 30, 255); 
+      // Dibujamos el video normal sin distorsión DENTRO del portal
+      image(video, 0, 0, width, height, 0, 0, video.width, video.height);
+
+      // Dibujamos el alien mejorado
+      drawAlienFace();
+
+      pop(); // Cerramos la máscara de recorte
+
+      // ==========================================
+      // 3. ANILLOS DE ENERGÍA DEL PORTAL
+      // ==========================================
+      push();
+      translate(centroX, centroY);
+      noFill();
+      
+      // Anillo exterior brillante
+      drawingContext.shadowBlur = 40;
+      drawingContext.shadowColor = '#8a2be2';
+      strokeWeight(15);
+      stroke(138, 43, 226, 200);
+      ellipse(0, 0, radioPortal * 2, radioPortal * 2);
+      
+      // Anillo interior giratorio (Líneas punteadas)
+      rotate(frameCount * 0.01);
+      drawingContext.shadowBlur = 20;
+      drawingContext.shadowColor = '#00ffcc';
+      strokeWeight(4);
+      stroke(0, 255, 204, 255);
+      drawingContext.setLineDash([20, 15]); // Hace la línea punteada
+      ellipse(0, 0, radioPortal * 1.95, radioPortal * 1.95);
+      pop();
+    }
+
+    // ==========================================
+    // 4. GENERADOR DE ALIEN DE ALTA CALIDAD
+    // ==========================================
+    function drawAlienFace() {
+      if (faces.length === 0) return;
+      
+      let keypoints = faces[0].keypoints;
+
+      // Obtenemos puntos clave para medir el tamaño exacto de tu cara
+      let ojoIzq = keypoints[159];
+      let ojoDer = keypoints[386];
+      let nariz = keypoints[1];
+      let frente = keypoints[10];
+      let barbilla = keypoints[152];
+      let mejillaIzq = keypoints[234];
+      let mejillaDer = keypoints[454];
+
+      // Mapeamos las coordenadas al tamaño de la pantalla completa
+      let mapX = (x) => map(x, 0, video.width, 0, width);
+      let mapY = (y) => map(y, 0, video.height, 0, height);
+
+      // Calculamos el ancho y alto dinámico de la cara
+      let anchoCara = dist(mapX(mejillaIzq.x), mapY(mejillaIzq.y), mapX(mejillaDer.x), mapY(mejillaDer.y));
+      let altoCara = dist(mapX(frente.x), mapY(frente.y), mapX(barbilla.x), mapY(barbilla.y));
+      
+      // Calculamos la inclinación de tu cabeza
+      let angulo = atan2(mapY(ojoDer.y) - mapY(ojoIzq.y), mapX(ojoDer.x) - mapX(ojoIzq.x));
+
+      push();
+      // Nos movemos al centro de tu nariz y rotamos el lienzo a la inclinación de tu cabeza
+      translate(mapX(nariz.x), mapY(nariz.y));
+      rotate(angulo);
+
+      // --- PIEL ALIENÍGENA (Cráneo grande y brillante) ---
+      noStroke();
+      drawingContext.shadowBlur = 30;
+      drawingContext.shadowColor = 'rgba(0, 255, 150, 0.8)'; // Brillo de neón
+      
+      // Base de la cara
+      fill(20, 150, 90, 230);
+      ellipse(0, -altoCara * 0.1, anchoCara * 1.3, altoCara * 1.3); 
+      // Cráneo superior (Cerebro alienígena gigante)
+      fill(10, 120, 70, 230);
+      ellipse(0, -altoCara * 0.45, anchoCara * 1.4, altoCara * 1.1); 
+
+      // --- OJOS GIGANTES NEGROS ---
+      drawingContext.shadowBlur = 15;
+      drawingContext.shadowColor = '#00ffcc';
+      fill(0); 
+      
+      let anchoOjo = anchoCara * 0.35;
+      let altoOjo = altoCara * 0.45;
+      let distOjosX = anchoCara * 0.28;
+      let distOjosY = -altoCara * 0.1;
+
+      // Ojo Izquierdo (inclinado)
+      push();
+      translate(-distOjosX, distOjosY);
+      rotate(-PI / 5);
+      ellipse(0, 0, anchoOjo, altoOjo);
+      pop();
+
+      // Ojo Derecho (inclinado)
+      push();
+      translate(distOjosX, distOjosY);
+      rotate(PI / 5);
+      ellipse(0, 0, anchoOjo, altoOjo);
+      pop();
+
+      // --- TERCER OJO (Símbolo en la frente) ---
+      fill(0, 255, 200, 180);
+      drawingContext.shadowBlur = 20;
+      ellipse(0, -altoCara * 0.4, anchoCara * 0.1, altoCara * 0.15);
+
+      // --- FOSAS NASALES ---
+      drawingContext.shadowBlur = 0;
+      fill(0, 150);
+      ellipse(-anchoCara * 0.05, altoCara * 0.15, anchoCara * 0.04, altoCara * 0.02);
+      ellipse(anchoCara * 0.05, altoCara * 0.15, anchoCara * 0.04, altoCara * 0.02);
+
+      // --- BOCA PEQUEÑA ---
+      fill(0);
+      ellipse(0, altoCara * 0.35, anchoCara * 0.15, altoCara * 0.04);
+
+      pop();
+    }
+  </script>
+</body>
+</html>
